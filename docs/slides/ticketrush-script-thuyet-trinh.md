@@ -48,9 +48,9 @@ Kịch bản đi theo [bộ 25 slide bảo vệ](ticketrush-bao-ve-aws.html). Th
 
 ### Slide 07 — Sơ đồ kiến trúc đầy đủ
 
-*20 giây. Nếu cần đọc chi tiết, bấm vào ảnh để mở tab lớn.*
+*20 giây. Bấm vào ảnh nếu cần phóng to. Chỉ khung VPC màu tím, hai cột AZ, rồi lần lượt chỉ ba hàng subnet từ trên xuống.*
 
-> Sơ đồ đầy đủ cho thấy các thành phần vừa nói được bố trí thế nào trên AWS. Hai điểm chính là ALB ở tầng public và backend cùng dữ liệu nằm trong các subnet riêng. Em sẽ đi từ ngoài vào trong ở các slide tiếp theo.
+> Khung tím là VPC, mạng riêng của TicketRush. Trong VPC, nhóm dùng hai AZ tại Singapore. Mỗi AZ có ba subnet. Hàng trên là public, nơi cùng một ALB gắn vào cả hai subnet. Hàng giữa là private app cho EC2 chạy backend. Hàng dưới là private data cho RDS và Redis.
 
 ### Slide 08 — Tên miền và hai chặng HTTPS
 
