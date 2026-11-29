@@ -52,33 +52,33 @@ Kịch bản đi theo [bộ 25 slide bảo vệ](ticketrush-bao-ve-aws.html). Th
 
 > Sơ đồ đầy đủ cho thấy các thành phần vừa nói được bố trí thế nào trên AWS. Hai điểm chính là ALB ở tầng public và backend cùng dữ liệu nằm trong các subnet riêng. Em sẽ đi từ ngoài vào trong ở các slide tiếp theo.
 
-### Slide 08 — Route 53 và AWS Certificate Manager
+### Slide 08 — Tên miền và hai chặng HTTPS
 
-*25 giây.*
+*25 giây. Chỉ luồng DNS trước, sau đó chỉ hai dòng chứng chỉ.*
 
-> Khi khách mở tên miền TicketRush, Route 53 đưa trình duyệt đến CloudFront. ACM quản lý chứng chỉ cho hai kết nối HTTPS. Chứng chỉ phía trình duyệt được cấp ở us-east-1 theo yêu cầu của CloudFront. Chứng chỉ cho kết nối từ CloudFront tới ALB nằm ở vùng triển khai ALB.
+> Khi khách gõ tên miền, DNS resolver hỏi Cloudflare, nơi quản lý miền cha. Bản ghi NS chỉ nó sang Route 53 để tìm IP của CloudFront. Có IP rồi, trình duyệt kết nối và kiểm tra chứng chỉ có đúng tên miền. CloudFront cũng kiểm tra chứng chỉ của ALB, nên nhóm dùng hai chứng chỉ ACM cho hai chặng.
 
-### Slide 09 — CloudFront và Amazon S3
+### Slide 09 — CloudFront chọn nơi xử lý
 
-*30 giây.*
+*30 giây. Chỉ lần lượt ba dòng trong bảng.*
 
-> Nhóm dùng hai bucket S3 riêng cho bản build giao diện và ảnh sự kiện. Hai bucket chặn truy cập công khai. CloudFront ký yêu cầu đọc tệp qua OAC, rồi có thể cache nội dung tĩnh để giảm lượt truy cập về origin. Riêng đường dẫn API và WebSocket được chuyển về ALB với cache tắt, vì chúng phục vụ dữ liệu động.
+> Giao diện, ảnh và API dùng chung tên miền. CloudFront nhìn đường dẫn để lấy tệp từ đúng bucket S3 hoặc chuyển API và WebSocket tới ALB. Hai bucket giữ riêng tư. CloudFront dùng OAC để ký yêu cầu đọc. Nhóm bật cache cho tệp tĩnh và tắt cache cho API và WebSocket.
 
-### Slide 10 — VPC và NAT Gateway
+### Slide 10 — Route table và đường qua NAT
 
-*35 giây.*
+*35 giây. Chỉ luồng nội bộ trước, rồi chỉ mũi tên đi qua NAT.*
 
-> Trong VPC, nhóm bố trí sáu subnet trên hai AZ. Mỗi AZ có một subnet public, một subnet ứng dụng và một subnet dữ liệu. ALB nhận yêu cầu ở tầng public, EC2 chạy ở tầng ứng dụng, còn RDS và Redis nằm ở tầng dữ liệu. Khi EC2 cần kết nối ra ngoài để khởi động hoặc lấy cấu hình, lưu lượng đi qua NAT Gateway. Demo dùng chung một NAT để giảm chi phí, nên đường ra qua NAT phụ thuộc vào AZ chứa nó.
+> Khi EC2 trả kết quả API, đích là IP riêng của ALB trong VPC nên gói tin đi theo route local. Khi EC2 chủ động gọi dịch vụ trên Internet, IP đích ở ngoài VPC nên gói đi theo đường mặc định qua NAT rồi qua Internet Gateway. Demo dùng một NAT chung cho hai subnet app để giảm chi phí. Khi EC2 gọi S3 cùng region, bảng định tuyến chọn Gateway Endpoint.
 
-### Slide 11 — Application Load Balancer
+### Slide 11 — ALB kiểm tra và chọn EC2
 
-*35 giây. Chỉ vào ảnh Target Group khi nói kết quả 2/2.*
+*35 giây. Chỉ hai cổng trên luồng, rồi chỉ ảnh Target Group.*
 
-> ALB nhận HTTPS trên cổng 443 từ CloudFront. Nó kiểm tra mã xác minh CloudFront gửi kèm, sau đó mới chuyển yêu cầu đến backend trên cổng 8080. ALB gọi endpoint readiness để biết máy nào sẵn sàng nhận yêu cầu. Ảnh trên slide ghi nhận hai target đều healthy sau triển khai ban đầu.
+> CloudFront gọi ALB qua HTTPS cổng 443. Security Group giới hạn kết nối ở dải IP CloudFront. ALB kiểm tra thêm header X-Origin-Verify rồi chuyển yêu cầu tới EC2 qua HTTP cổng 8080. ALB gọi readiness mỗi 15 giây để đánh giá máy nào sẵn sàng. Lúc nhóm chụp ảnh này, cả hai target đều healthy.
 
 **Chuyển sang Thành**
 
-> Như vậy, yêu cầu đã đi từ trình duyệt tới EC2. Tiếp theo, em mời Thành trình bày cách nhóm dựng các máy backend, đưa bản mới lên và mở rộng khi tải tăng.
+> Phần em cung cấp các subnet ứng dụng, Security Group của EC2 và định danh target group. Em mời Thành trình bày cách ASG dùng các đầu ra đó để đặt EC2 vào đúng mạng và đăng ký máy với ALB.
 
 ## Nguyễn Xuân Thành · Slide 12–16
 
